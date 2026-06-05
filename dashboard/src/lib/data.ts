@@ -21,6 +21,10 @@ export interface DashboardStats {
   porDepartamento: Record<string, number>;
   porSexo: Record<string, number>;
   porNivelEducativo: Record<string, number>;
+  ingresoPorEducacion: { nivel: string; promedio: number }[];
+  accesoPorSexo: { sexo: string; conAcceso: number; sinAcceso: number }[];
+  metasPrincipales: { meta: string; cantidad: number }[];
+  distribucionEdades: { rango: string; cantidad: number }[];
 }
 
 // Caching in memory for the lifecycle of the dev/prod server
@@ -70,6 +74,10 @@ export function getStats(data: PersonData[]): DashboardStats {
       porDepartamento: {},
       porSexo: {},
       porNivelEducativo: {},
+      ingresoPorEducacion: [],
+      accesoPorSexo: [],
+      metasPrincipales: [],
+      distribucionEdades: [],
     };
   }
 
@@ -78,6 +86,26 @@ export function getStats(data: PersonData[]): DashboardStats {
   const deptoMap: Record<string, number> = {};
   const sexoMap: Record<string, number> = {};
   const eduMap: Record<string, number> = {};
+  
+  // Para promedio de ingresos por nivel educativo
+  const eduIncomeSumMap: Record<string, number> = {};
+  const eduIncomeCountMap: Record<string, number> = {};
+
+  // Para acceso financiero por sexo
+  const accessSexMap: Record<string, { conAcceso: number; sinAcceso: number }> = {};
+
+  // Para metas principales
+  const goalsMap: Record<string, number> = {};
+
+  // Para distribución de edades
+  const ageGroups = {
+    '18-25': 0,
+    '26-35': 0,
+    '36-45': 0,
+    '46-55': 0,
+    '56-65': 0,
+    '66+': 0,
+  };
 
   for (let i = 0; i < total; i++) {
     const item = data[i];
@@ -89,7 +117,54 @@ export function getStats(data: PersonData[]): DashboardStats {
     deptoMap[item.departamento] = (deptoMap[item.departamento] || 0) + 1;
     sexoMap[item.sexo] = (sexoMap[item.sexo] || 0) + 1;
     eduMap[item.nivel_educativo] = (eduMap[item.nivel_educativo] || 0) + 1;
+
+    // Calcular suma y conteo de ingresos por educación
+    eduIncomeSumMap[item.nivel_educativo] = (eduIncomeSumMap[item.nivel_educativo] || 0) + item.ingreso_estimado_usd;
+    eduIncomeCountMap[item.nivel_educativo] = (eduIncomeCountMap[item.nivel_educativo] || 0) + 1;
+
+    // Calcular acceso financiero por sexo
+    if (!accessSexMap[item.sexo]) {
+      accessSexMap[item.sexo] = { conAcceso: 0, sinAcceso: 0 };
+    }
+    if (item.sin_acceso_financiero) {
+      accessSexMap[item.sexo].sinAcceso++;
+    } else {
+      accessSexMap[item.sexo].conAcceso++;
+    }
+
+    // Calcular frecuencias de metas principales
+    goalsMap[item.meta_principal] = (goalsMap[item.meta_principal] || 0) + 1;
+
+    // Agrupar por edades
+    const age = item.edad;
+    if (age <= 25) ageGroups['18-25']++;
+    else if (age <= 35) ageGroups['26-35']++;
+    else if (age <= 45) ageGroups['36-45']++;
+    else if (age <= 55) ageGroups['46-55']++;
+    else if (age <= 65) ageGroups['56-65']++;
+    else ageGroups['66+']++;
   }
+
+  const ingresoPorEducacion = Object.keys(eduIncomeSumMap).map((nivel) => ({
+    nivel,
+    promedio: Math.round((eduIncomeSumMap[nivel] / eduIncomeCountMap[nivel]) * 100) / 100,
+  })).sort((a, b) => b.promedio - a.promedio);
+
+  const accesoPorSexo = Object.keys(accessSexMap).map((sexo) => ({
+    sexo,
+    conAcceso: accessSexMap[sexo].conAcceso,
+    sinAcceso: accessSexMap[sexo].sinAcceso,
+  }));
+
+  const metasPrincipales = Object.keys(goalsMap).map((meta) => ({
+    meta,
+    cantidad: goalsMap[meta],
+  })).sort((a, b) => b.cantidad - a.cantidad).slice(0, 8);
+
+  const distribucionEdades = Object.keys(ageGroups).map((rango) => ({
+    rango,
+    cantidad: ageGroups[rango as keyof typeof ageGroups],
+  }));
 
   return {
     totalRegistros: total,
@@ -99,6 +174,10 @@ export function getStats(data: PersonData[]): DashboardStats {
     porDepartamento: deptoMap,
     porSexo: sexoMap,
     porNivelEducativo: eduMap,
+    ingresoPorEducacion,
+    accesoPorSexo,
+    metasPrincipales,
+    distribucionEdades,
   };
 }
 
