@@ -1,6 +1,11 @@
 import React from 'react';
 import { getFilteredData, getFilterMetadata } from '@/lib/data';
 import ExportPdfButton from '@/components/ExportPdfButton';
+import IncomeByEducationChart from '@/components/charts/IncomeByEducationChart';
+import DepartmentDistributionChart from '@/components/charts/DepartmentDistributionChart';
+import FinancialAccessChart from '@/components/charts/FinancialAccessChart';
+import GoalsChart from '@/components/charts/GoalsChart';
+import AgeDistributionChart from '@/components/charts/AgeDistributionChart';
 import { 
   Users, 
   DollarSign, 
@@ -302,47 +307,16 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {/* Table and Demographics Breakdown */}
           <div className="lg:col-span-3 space-y-6">
             
-            {/* Visual breakdown metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {/* Gender distribution */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                <h4 className="text-sm font-bold text-slate-300 flex items-center gap-2 mb-4">
-                  <Users size={14} className="text-indigo-400" /> Distribución por Género
-                </h4>
-                <div className="flex items-center gap-4">
-                  {Object.entries(stats.porSexo).map(([gender, count]) => {
-                    const pct = ((count / total) * 100).toFixed(1);
-                    return (
-                      <div key={gender} className="flex-1 text-center bg-slate-950/60 p-3 rounded-xl border border-slate-850">
-                        <span className="text-xs text-slate-400 font-medium block mb-1">{gender}</span>
-                        <span className="text-xl font-extrabold text-white">{pct}%</span>
-                        <span className="text-[10px] text-slate-500 block mt-0.5">{count.toLocaleString()}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+            {/* Gráficas Estadísticas */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <IncomeByEducationChart data={stats.ingresoPorEducacion} />
+              <DepartmentDistributionChart data={stats.porDepartamento} />
+              <FinancialAccessChart data={stats.accesoPorSexo} />
+              <AgeDistributionChart data={stats.distribucionEdades} />
+            </div>
 
-              {/* Education levels */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                <h4 className="text-sm font-bold text-slate-300 flex items-center gap-2 mb-4">
-                  <BookOpen size={14} className="text-indigo-400" /> Niveles de Escolaridad
-                </h4>
-                <div className="space-y-2 max-h-28 overflow-y-auto pr-1">
-                  {Object.entries(stats.porNivelEducativo)
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 4)
-                    .map(([level, count]) => {
-                      const pct = ((count / total) * 100).toFixed(1);
-                      return (
-                        <div key={level} className="flex justify-between items-center text-xs">
-                          <span className="text-slate-400 truncate max-w-[150px] sm:max-w-[180px]">{level}</span>
-                          <span className="font-semibold text-slate-200">{pct}% ({count.toLocaleString()})</span>
-                        </div>
-                      );
-                    })}
-                </div>
-              </div>
+            <div className="w-full">
+              <GoalsChart data={stats.metasPrincipales} />
             </div>
 
             {/* main admin table */}
